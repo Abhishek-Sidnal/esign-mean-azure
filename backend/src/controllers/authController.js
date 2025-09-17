@@ -10,11 +10,10 @@ const COOKIE_MAX_AGE = Number(process.env.REFRESH_COOKIE_MAX_AGE_MS) || (30 * 24
 const setRefreshCookie = (res, token, expiresAt) => {
   const cookieOptions = {
     httpOnly: true,
-    // For local dev keep SameSite=Lax; ensure you use proxy + relative URLs so it's same-site.
     sameSite: process.env.NODE_ENV === 'production' ? 'lax' : 'lax',
-    secure: process.env.NODE_ENV === 'production', // false in dev (http)
+    secure: process.env.NODE_ENV === 'production', // false locally
     maxAge: COOKIE_MAX_AGE,
-    path: '/' // IMPORTANT: allow cookie for all /api/* calls
+    path: '/' // important: allow cookie for all /api calls
   };
   res.cookie(COOKIE_NAME, token, cookieOptions);
 };

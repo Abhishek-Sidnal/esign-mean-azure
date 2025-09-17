@@ -31,34 +31,43 @@ export class AuthInterceptor implements HttpInterceptor {
     );
   }
 
-  private handle401(req: HttpRequest<any>, next: HttpHandler) {
-    if (!this.isRefreshing) {
-      this.isRefreshing = true;
-      this.refreshSubject.next(null);
+ // src/app/interceptors/auth.interceptor.ts
+private handle401(req: HttpRequest<any>, next: HttpHandler) {
+  if (!this.isRefreshing) {
+    this.isRefreshing = true;
+    this.refreshSubject.next(null);
 
-      return this.authService.refresh().pipe(
-        switchMap(res => {
-          const newToken = res.accessToken;
-          this.isRefreshing = false;
-          this.refreshSubject.next(newToken);
-          const cloned = req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` }});
-          return next.handle(cloned);
-        }),
-        catchError(err => {
+    return this.authService.refresh().pipe(
+      switchMap((res) => {
+        if (!res) {
+          // refresh failed → clear tokens and forward error
           this.isRefreshing = false;
           this.tokenService.clear();
-          return throwError(() => err);
-        })
-      );
-    } else {
-      return this.refreshSubject.pipe(
-        filter(token => token != null),
-        take(1),
-        switchMap(token => {
-          const cloned = req.clone({ setHeaders: { Authorization: `Bearer ${token}` }});
-          return next.handle(cloned);
-        })
-      );
-    }
+          return throwError(() => new Error('Refresh failed'));
+        }
+        const newToken = res.accessToken;
+        this.isRefreshing = false;
+        this.refreshSubject.next(newToken);
+        const cloned = req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } });
+        return next.handle(cloned);
+      }),
+      catchError(err => {
+        this.isRefreshing = false;
+        this.tokenService.clear();
+        return throwError(() => err);
+      })
+    );
+  } else {
+    return this.refreshSubject.pipe(
+      filter(token => token != null),
+      take(1),
+      switchMap(token => {
+        const cloned = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
+        return next.handle(cloned);
+      })
+    );
   }
+}
+
+  
 }
