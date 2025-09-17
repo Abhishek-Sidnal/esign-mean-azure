@@ -31,13 +31,25 @@ export class App {
   year = new Date().getFullYear();
 
   constructor(private auth: AuthService, private health: HealthService) {
-    // Attempt to rehydrate access token on app start using refresh cookie:
     this.auth.refresh().subscribe({
-      next: () => this.loading.set(false),
-      error: () => this.loading.set(false)
-    });
+    next: (res) => {
+      if (res && res.accessToken) {
+        // session restored
+        this.loading.set(false);
+      } else {
+        // no session (null) — not an error, just anonymous user
+        this.loading.set(false);
+        // optional: redirect to login automatically:
+        // this.router.navigate(['/login']);
+      }
+    },
+    error: () => {
+      // With AuthService.catchError above this shouldn't fire, but be safe:
+      this.loading.set(false);
+    }
+  });
 
-    // Optional health probe (non-blocking)
-    this.health.checkBackend().subscribe();
+  // Optional non-blocking health check
+  this.health.checkBackend().subscribe({ next: () => {}, error: () => {} });
   }
 }

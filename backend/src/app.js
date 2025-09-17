@@ -9,13 +9,13 @@ import cookieParser from 'cookie-parser';
 dotenv.config();
 
 const app = express();
-app.use(cookieParser());
 
 const PORT = process.env.PORT || 5000;
 
 app.use(helmet());
 app.use(express.json({ limit: '10mb' }));
 
+app.use(cookieParser());
 // CORS: allow your frontend origin and allow credentials for cookies
 app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:4200',
